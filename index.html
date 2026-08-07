@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>مخزني</title>
+
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+body{
+font-family:Arial,sans-serif;
+background:#0f172a;
+margin:0;
+text-align:center;
+}
+
+.box{
+background:white;
+max-width:550px;
+margin:30px auto;
+padding:25px;
+border-radius:25px;
+box-shadow:0 10px 30px #0005;
+}
+
+button{
+background:#1976d2;
+color:white;
+border:0;
+padding:12px 18px;
+border-radius:12px;
+margin:6px;
+font-size:15px;
+}
+
+.delete{
+background:#e53935;
+}
+
+.section{
+background:#e8f0fe;
+color:#1976d2;
+}
+
+input{
+padding:12px;
+border-radius:10px;
+border:1px solid #ddd;
+margin:8px;
+}
+
+img,video{
+width:145px;
+height:145px;
+object-fit:cover;
+border-radius:15px;
+margin:5px;
+}
+
+.item{
+display:inline-block;
+vertical-align:top;
+margin:8px;
+}
+
+#app{
+display:none;
+}
+
+#gallery{
+margin-top:15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<!-- شاشة القفل -->
+
+<div id="lock" class="box">
+
+<h1>🔒 مخزني</h1>
+
+<p>أدخل الرقم السري</p>
+
+<input
+id="pin"
+type="password"
+inputmode="numeric"
+maxlength="4"
+placeholder="4 أرقام">
+
+<br>
+
+<button onclick="login()">دخول</button>
+
+</div>
+
+
+
+<!-- التطبيق -->
+
+<div id="app">
+
+<h1 style="color:white;">📁 مخزني</h1>
+
+
+<div class="box">
+
+<input
+type="file"
+id="file"
+accept="image/*,video/*">
+
+<br>
+
+<button onclick="addFile()">➕ إضافة ملف</button>
+
+<button onclick="changePin()">🔑 تغيير الرقم</button>
+
+<button onclick="logout()">🔒 قفل</button>
+
+
+<hr>
+
+
+<p id="fileCount">
+📁 عدد الملفات: 0
+</p>
+
+
+<button class="section" onclick="showImages()">
+📷 الصور
+</button>
+
+<button class="section" onclick="showVideos()">
+🎥 الفيديوهات
+</button>
+
+<button class="section" onclick="showAll()">
+📂 الكل
+</button>
+
+
+<h3 id="title">
+📂 كل الملفات
+</h3>
+
+
+<div id="gallery"></div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+
+/* الرقم السري */
+
+let savedPin =
+localStorage.getItem("pin") || "1234";
+
+
+/* الملفات */
+
+let files =
+JSON.parse(
+localStorage.getItem("files") || "[]"
+);
+
+
+/* النوع المعروض */
+
+let currentFilter = "all";
+
+
+
+/* تسجيل الدخول */
+
+function login(){
+
+let pin =
+document.getElementById("pin").value;
+
+
+if(pin === savedPin){
+
+document.getElementById("lock").style.display="none";
+
+document.getElementById("app").style.display="block";
+
+showAll();
+
+}else{
+
+alert("❌ الرقم السري خطأ");
+
+}
+
+}
+
+
+
+/* قفل التطبيق */
+
+function logout(){
+
+document.getElementById("app").style.display="none";
+
+document.getElementById("lock").style.display="block";
+
+document.getElementById("pin").value="";
+
+}
+
+
+
+/* تغيير الرقم */
+
+function changePin(){
+
+let oldPin =
+prompt("اكتب الرقم الحالي");
+
+
+if(oldPin !== savedPin){
+
+alert("❌ الرقم الحالي خطأ");
+
+return;
+
+}
+
+
+let newPin =
+prompt("اكتب الرقم الجديد المكوّن من 4 أرقام");
+
+
+if(!/^\d{4}$/.test(newPin)){
+
+alert("❌ يجب أن يكون الرقم 4 أرقام");
+
+return;
+
+}
+
+
+localStorage.setItem("pin",newPin);
+
+savedPin = newPin;
+
+alert("✅ تم تغيير الرقم بنجاح");
+
+}
+
+
+
+/* إضافة ملف */
+
+function addFile(){
+
+let input =
+document.getElementById("file");
+
+let file =
+input.files[0];
+
+
+if(!file){
+
+alert("اختر صورة أو فيديو أولاً");
+
+return;
+
+}
+
+
+let reader =
+new FileReader();
+
+
+reader.onload=function(e){
+
+files.push({
+
+type:file.type,
+
+data:e.target.result,
+
+name:file.name
+
+});
+
+
+localStorage.setItem(
+"files",
+JSON.stringify(files)
+);
+
+
+input.value="";
+
+showFiles();
+
+};
+
+
+reader.readAsDataURL(file);
+
+}
+
+
+
+/* عرض الصور */
+
+function showImages(){
+
+currentFilter="images";
+
+document.getElementById("title").textContent =
+"📷 الصور";
+
+showFiles();
+
+}
+
+
+
+/* عرض الفيديوهات */
+
+function showVideos(){
+
+currentFilter="videos";
+
+document.getElementById("title").textContent =
+"🎥 الفيديوهات";
+
+showFiles();
+
+}
+
+
+
+/* عرض الكل */
+
+function showAll(){
+
+currentFilter="all";
+
+document.getElementById("title").textContent =
+"📂 كل الملفات";
+
+showFiles();
+
+}
+
+
+
+/* عرض الملفات */
+
+function showFiles(){
+
+let gallery =
+document.getElementById("gallery");
+
+gallery.innerHTML="";
+
+
+let visibleFiles =
+files.filter(function(file){
+
+if(currentFilter==="images"){
+
+return file.type.startsWith("image");
+
+}
+
+if(currentFilter==="videos"){
+
+return file.type.startsWith("video");
+
+}
+
+return true;
+
+});
+
+
+if(visibleFiles.length===0){
+
+gallery.innerHTML =
+"<p>لا توجد ملفات هنا 📂</p>";
+
+}else{
+
+
+visibleFiles.forEach(function(file){
+
+let originalIndex =
+files.indexOf(file);
+
+
+let item =
+document.createElement("div");
+
+item.className="item";
+
+
+if(file.type.startsWith("image")){
+
+item.innerHTML =
+`<img src="${file.data}">`;
+
+}else{
+
+item.innerHTML =
+`<video controls src="${file.data}"></video>`;
+
+}
+
+
+item.innerHTML +=
+`<br>
+<button class="delete"
+onclick="deleteFile(${originalIndex})">
+🗑️ حذف
+</button>`;
+
+
+gallery.appendChild(item);
+
+});
+
+}
+
+
+/* العداد */
+
+document.getElementById("fileCount").textContent =
+"📁 عدد الملفات: " + files.length;
+
+}
+
+
+
+/* حذف ملف */
+
+function deleteFile(index){
+
+if(confirm("هل تريد حذف هذا الملف؟")){
+
+files.splice(index,1);
+
+localStorage.setItem(
+"files",
+JSON.stringify(files)
+);
+
+showFiles();
+
+}
+
+}
+
+
+
+/* تشغيل التطبيق */
+
+if("serviceWorker" in navigator){
+
+navigator.serviceWorker.register("sw.js");
+
+}
+
+</script>
+
+
+</body>
+
+</html>
